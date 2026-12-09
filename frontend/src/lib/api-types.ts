@@ -84,6 +84,7 @@ export interface Transfer {
 }
 
 export interface Split {
+  version: number
   currency: string
   people: PersonSplit[]
   unclaimed: Amounts

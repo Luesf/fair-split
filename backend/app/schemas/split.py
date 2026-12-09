@@ -25,6 +25,8 @@ class TransferOut(BaseModel):
 
 
 class SplitOut(BaseModel):
+    # The bill version this split was computed from (also its ETag).
+    version: int
     currency: str
     people: list[PersonSplitOut]
     # Items nobody has claimed yet, with their share of tax and tip.

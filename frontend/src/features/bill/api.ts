@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { apiRequest } from '@/lib/api-client'
 import type { Bill, Participant, ParticipantSelected } from '@/lib/api-types'
-import { queryKeys } from '@/lib/query-keys'
+import { POLL_INTERVAL_MS, queryKeys } from '@/lib/query-keys'
 
 export function useBill(shareToken: string) {
   return useQuery({
     queryKey: queryKeys.bill(shareToken),
     queryFn: () => apiRequest<Bill>(`/bills/${encodeURIComponent(shareToken)}`),
+    refetchInterval: POLL_INTERVAL_MS,
   })
 }
 

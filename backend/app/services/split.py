@@ -32,6 +32,7 @@ def get_split(session: Session, share_token: str) -> SplitOut:
     )
 
     return SplitOut(
+        version=bill.version,
         currency=bill.currency,
         people=[
             PersonSplitOut(

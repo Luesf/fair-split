@@ -1,8 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Response, status
 
 from app.api.deps import SessionDep
+from app.core.etag import etag_matches, not_modified, set_cache_headers, version_etag
 from app.schemas.bill import BillCreate, BillCreated, BillOut
 from app.schemas.split import SplitOut
 from app.services import bills as bill_service
@@ -11,6 +12,11 @@ from app.services import split as split_service
 router = APIRouter(prefix="/bills", tags=["bills"])
 
 IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)]
+IfNoneMatch = Annotated[str | None, Header(alias="If-None-Match", max_length=1024)]
+
+NOT_MODIFIED: dict[int | str, dict[str, Any]] = {
+    status.HTTP_304_NOT_MODIFIED: {"description": "Unchanged since the given ETag"}
+}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -22,11 +28,29 @@ def create_bill(
     return created
 
 
-@router.get("/{share_token}")
-def get_bill(share_token: str, session: SessionDep) -> BillOut:
-    return bill_service.get_bill(session, share_token)
+# Clients poll the two GETs below every few seconds (ADR 0005). When nothing changed, the
+# answer is 304 with no body.
 
 
-@router.get("/{share_token}/split")
-def get_split(share_token: str, session: SessionDep) -> SplitOut:
-    return split_service.get_split(session, share_token)
+@router.get("/{share_token}", response_model=BillOut, responses=NOT_MODIFIED)
+def get_bill(
+    share_token: str, session: SessionDep, response: Response, if_none_match: IfNoneMatch = None
+) -> BillOut | Response:
+    bill = bill_service.get_bill(session, share_token)
+    etag = version_etag(bill.version)
+    if etag_matches(if_none_match, etag):
+        return not_modified(etag)
+    set_cache_headers(response, etag)
+    return bill
+
+
+@router.get("/{share_token}/split", response_model=SplitOut, responses=NOT_MODIFIED)
+def get_split(
+    share_token: str, session: SessionDep, response: Response, if_none_match: IfNoneMatch = None
+) -> SplitOut | Response:
+    split = split_service.get_split(session, share_token)
+    etag = version_etag(split.version)
+    if etag_matches(if_none_match, etag):
+        return not_modified(etag)
+    set_cache_headers(response, etag)
+    return split

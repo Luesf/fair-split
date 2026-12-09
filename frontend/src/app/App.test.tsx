@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Bill, BillCreated, Split } from '@/lib/api-types'
+import { POLL_INTERVAL_MS } from '@/lib/query-keys'
 import { loadAdminToken, saveAdminToken, saveParticipant } from '@/lib/tokens'
 import { fakeApi, problem } from '@/testing/fake-api'
 import { renderApp } from '@/testing/render'
@@ -33,6 +34,7 @@ function makeBill(overrides: Partial<Bill> = {}): Bill {
 }
 
 const emptySplit: Split = {
+  version: 1,
   currency: 'USD',
   people: [],
   unclaimed: { items_cents: 3000, tax_cents: 0, tip_cents: 0, total_cents: 3000 },
@@ -172,6 +174,7 @@ describe('the bill page', () => {
   it('shows the split and who pays whom', async () => {
     saveParticipant('tok', { participantId: ANA, token: 'ana-token' })
     const split: Split = {
+      version: 1,
       currency: 'USD',
       people: [
         {
@@ -202,6 +205,25 @@ describe('the bill page', () => {
     renderApp('/b/tok')
 
     expect(await screen.findByText(/Ben pays Ana/)).toHaveTextContent('$15.00')
+  })
+
+  it("shows other people's claims after the next poll", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let bill = makeBill()
+      fakeApi(({ path }) => (path === '/bills/tok' ? { body: bill } : { body: emptySplit }))
+      renderApp('/b/tok')
+      expect(await screen.findByText('Unclaimed')).toBeInTheDocument()
+
+      // Ben claims the pizza on his own phone.
+      bill = makeBill({ version: 2, claims: [{ item_id: PIZZA, participant_id: BEN }] })
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+
+      expect(await screen.findByText('Ben')).toBeInTheDocument()
+      expect(screen.queryByText('Unclaimed')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows a clear message for an unknown link', async () => {
