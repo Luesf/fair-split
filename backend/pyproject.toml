@@ -1,0 +1,51 @@
+[project]
+name = "fair-split-backend"
+version = "0.1.0"
+description = "Fair Split API: split a restaurant receipt fairly."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi==0.166.0",
+    "fastapi-cli==0.0.34",
+    "uvicorn[standard]==0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2==2.18.1",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+# No [build-system]: this is an application run from source, not a library to publish.
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors (PEP 8)
+    "W",   # pycodestyle warnings (PEP 8)
+    "F",   # Pyflakes: unused imports, undefined names
+    "I",   # isort: import order
+    "N",   # pep8-naming
+    "UP",  # pyupgrade: modern Python syntax
+    "B",   # flake8-bugbear: likely bugs
+    "S",   # flake8-bandit: security checks (OWASP)
+    "SIM", # flake8-simplify
+    "RUF", # Ruff's own rules
+]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest uses plain assert statements.
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets tests import the `app` package without installing it.
+pythonpath = ["."]
