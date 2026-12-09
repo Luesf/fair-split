@@ -21,7 +21,8 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      # setup-uv publishes only exact release tags, not a moving major tag.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - name: Install dependencies
