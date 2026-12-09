@@ -6,11 +6,33 @@ Work in progress. The design is in [ARCHITECTURE.md](ARCHITECTURE.md), and decis
 
 ## Run locally
 
-Requirements: Docker, Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 26.
+Requirements: Docker, Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 26, and [pre-commit](https://pre-commit.com/) (`uv tool install pre-commit`).
 
 ```powershell
-Copy-Item .env.example .env   # then edit the values
+# Once
+Copy-Item .env.example .env   # then change the values
+pre-commit install
+
+# Database (PostgreSQL 18 on localhost:5433)
 docker compose up -d db
+
+# Backend: http://127.0.0.1:8000/health and /docs
+cd backend
+uv sync
+uv run fastapi dev app/main.py
+
+# Frontend: http://localhost:5173
+cd frontend
+npm ci
+npm run dev
 ```
 
-Backend and frontend instructions will be added as those parts are built.
+## Checks
+
+```powershell
+pre-commit run --all-files                     # lint, format and type checks, secret scan
+cd backend; uv run pytest                       # backend tests
+cd frontend; npm test                           # frontend tests
+```
+
+CI runs the same checks plus a full-history secret scan on every push.

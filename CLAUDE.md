@@ -6,32 +6,34 @@ Split a restaurant receipt fairly from a photo: AI reads the receipt, a person r
 
 ## Stack
 
-- Backend: Python 3.13, FastAPI, Pydantic, SQLAlchemy 2.0, Alembic, uv
-- Frontend: Node LTS, React, TypeScript (strict), Vite, React Router, TanStack Query
-- Database: PostgreSQL (Docker Compose locally)
-- AI: Anthropic Python SDK, used only in `backend/app/ai/`
-- Quality: Ruff, mypy, pytest, Hypothesis, ESLint, Prettier, Vitest, Playwright, pre-commit, GitHub Actions
+- Backend: Python 3.13, FastAPI 0.166.0, Pydantic 2.14.4, Uvicorn 0.56.0, uv 0.13.13. Added later: SQLAlchemy 2.0, Alembic (step 3)
+- Frontend: Node 26 LTS, React 19.3.1, TypeScript 6.0.3 (strict; ADR 0007), Vite 8.4.2. Added later: React Router, TanStack Query (step 5)
+- Database: PostgreSQL 18.7 (Docker Compose locally, host port 5433)
+- AI: Anthropic Python SDK, used only in `backend/app/ai/` (step 8)
+- Quality: Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, ESLint 10.16.0 with typescript-eslint 8.75.0, Prettier 3.10.2, Vitest 5.1.2, pre-commit 4.7.0 with gitleaks 8.30.1, GitHub Actions. Added later: Hypothesis (step 1), Playwright (step 10)
 
-Pin exact versions at setup and update this list if anything changes. Development is on Windows, so give PowerShell commands.
+Versions are pinned exactly in `backend/uv.lock` and `frontend/package-lock.json`; update this list if anything changes. Development is on Windows, so give PowerShell commands.
 
 ## Commands
 
 | Task | Command |
 | --- | --- |
+| First-time setup | `Copy-Item .env.example .env; pre-commit install` |
 | Start database | `docker compose up -d db` |
 | Install backend | `cd backend; uv sync` |
-| Run migrations | `cd backend; uv run alembic upgrade head` |
+| Run migrations (from step 3) | `cd backend; uv run alembic upgrade head` |
 | Run backend | `cd backend; uv run fastapi dev app/main.py` |
 | Backend tests | `cd backend; uv run pytest` |
 | Backend lint and types | `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy app` |
+| Backend fix formatting | `cd backend; uv run ruff format .` |
 | Install frontend | `cd frontend; npm ci` |
 | Run frontend | `cd frontend; npm run dev` |
 | Frontend tests | `cd frontend; npm test` |
-| Frontend lint and types | `cd frontend; npm run lint; npm run typecheck` |
-| End-to-end tests | `cd frontend; npm run e2e` (backend running with `AI_EXTRACTOR=fake`) |
+| Frontend lint and types | `cd frontend; npm run lint; npm run format:check; npm run typecheck` |
+| Frontend fix formatting | `cd frontend; npm run format` |
+| Frontend build | `cd frontend; npm run build` |
+| End-to-end tests (from step 10) | `cd frontend; npm run e2e` (backend running with `AI_EXTRACTOR=fake`) |
 | All checks | `pre-commit run --all-files` |
-
-Correct this table once the repository is set up.
 
 ## How to work with Luis
 
