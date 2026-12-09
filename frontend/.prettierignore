@@ -1,0 +1,4 @@
+# Prettier only reads .gitignore from the folder it runs in, so build output is listed here.
+dist
+coverage
+package-lock.json
