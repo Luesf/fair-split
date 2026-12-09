@@ -81,19 +81,22 @@ fair-split/
 │   │   └── core/             Logging, request IDs, errors, tokens, rate limiting
 │   ├── migrations/           Alembic
 │   ├── tests/                unit/ (domain, services), integration/ (API with Postgres), fixtures/
-│   ├── pyproject.toml
-│   └── Dockerfile
+│   ├── pyproject.toml        Dependencies and Ruff, mypy, pytest settings (uv.lock pins versions)
+│   └── Dockerfile            Added in step 10
 ├── frontend/
 │   ├── src/
 │   │   ├── app/              Routes and providers
 │   │   ├── features/         upload/, review/, bill/, settle/
 │   │   ├── components/       Shared UI pieces
-│   │   └── lib/              API client, money formatting, image resizing
+│   │   ├── lib/              API client, money formatting, image resizing
+│   │   └── testing/          Test setup and helpers
 │   ├── e2e/                  Playwright
-│   └── package.json
-├── docs/decisions/
+│   └── package.json          Scripts and dependencies (package-lock.json pins versions)
+├── docs/decisions/           ADRs
 ├── docker-compose.yml        Local PostgreSQL
 ├── .env.example
+├── .gitattributes            LF line endings on every platform
+├── .pre-commit-config.yaml   Checks run before each commit
 ├── .github/workflows/ci.yml
 ├── ARCHITECTURE.md
 ├── CLAUDE.md
@@ -224,6 +227,8 @@ Only receipt extraction uses the Claude API. Everything else is plain code.
 4. No accounts: three hashed bearer tokens, and an organizer-created list of people instead of self sign-up.
 5. Polling with ETag instead of WebSockets (WebSockets are saved for Virtual Queue).
 6. Receipt images are never stored.
+
+These are recorded as ADRs 0001 to 0006 in `docs/decisions/`. Later decisions (starting with 0007, TypeScript 6 with ESLint) are recorded there too.
 
 ## 16. Testing and deployment
 
