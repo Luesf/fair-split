@@ -87,12 +87,14 @@ def get_bill(session: Session, share_token: str) -> BillOut:
     return bill_out(load_bill(session, share_token))
 
 
-def load_bill(session: Session, share_token: str, *, for_update: bool = False) -> Bill:
+def load_bill(
+    session: Session, share_token: str, *, for_update: bool = False, allow_expired: bool = False
+) -> Bill:
     """Load a bill that exists and has not expired. Other services build on this."""
     bill = bills_repo.get_by_share_token(session, share_token, for_update=for_update)
     if bill is None:
         raise BillNotFound("No bill exists for this link.")
-    if bill.expires_at <= datetime.now(UTC):
+    if not allow_expired and bill.expires_at <= datetime.now(UTC):
         raise BillExpired("This bill has expired and is being deleted.")
     return bill
 

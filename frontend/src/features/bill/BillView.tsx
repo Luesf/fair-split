@@ -8,14 +8,18 @@ import { forgetParticipant, loadAdminToken, loadParticipant } from '@/lib/tokens
 import { AddPersonForm } from './AddPersonForm'
 import { useBill, useSetClaim } from './api'
 import { ItemList } from './ItemList'
+import { ManagePeople } from './ManagePeople'
+import { OrganizerPanel } from './OrganizerPanel'
 import { PickName } from './PickName'
 import { ShareLink } from './ShareLink'
 
 interface BillViewProps {
   shareToken: string
+  onEditReceipt: () => void
+  onDeleted: () => void
 }
 
-export function BillView({ shareToken }: BillViewProps) {
+export function BillView({ shareToken, onEditReceipt, onDeleted }: BillViewProps) {
   const bill = useBill(shareToken)
   const setClaim = useSetClaim(shareToken)
   const [adminToken] = useState(() => loadAdminToken(shareToken))
@@ -70,7 +74,16 @@ export function BillView({ shareToken }: BillViewProps) {
 
       <section className="card stack">
         <h2>People</h2>
-        {isAdmin && <AddPersonForm shareToken={shareToken} adminToken={adminToken} />}
+        {isAdmin && (
+          <>
+            <ManagePeople
+              shareToken={shareToken}
+              adminToken={adminToken}
+              participants={data.participants}
+            />
+            <AddPersonForm shareToken={shareToken} adminToken={adminToken} />
+          </>
+        )}
         {myIdentity && me ? (
           <p>
             You are <strong>{me.display_name}</strong>.
@@ -112,6 +125,16 @@ export function BillView({ shareToken }: BillViewProps) {
         />
         {setClaim.isError && <ErrorMessage error={setClaim.error} />}
       </section>
+
+      {isAdmin && (
+        <OrganizerPanel
+          shareToken={shareToken}
+          adminToken={adminToken}
+          bill={data}
+          onEditReceipt={onEditReceipt}
+          onDeleted={onDeleted}
+        />
+      )}
     </div>
   )
 }

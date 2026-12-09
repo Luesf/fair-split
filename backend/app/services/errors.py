@@ -55,6 +55,10 @@ class IdempotencyKeyReused(ServiceError):
     pass
 
 
+class VersionConflict(ServiceError):
+    """The edit was based on an older version: someone else changed the bill first."""
+
+
 # Rules about the content
 class AmountsDoNotAddUp(ServiceError):
     pass
@@ -62,3 +66,11 @@ class AmountsDoNotAddUp(ServiceError):
 
 class TooManyParticipants(ServiceError):
     pass
+
+
+class PaymentsDoNotAddUp(ServiceError):
+    pass
+
+
+class InvalidEdit(ServiceError):
+    """An edit that refers to items or people that are not on the bill."""

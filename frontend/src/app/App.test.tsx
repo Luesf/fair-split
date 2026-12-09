@@ -235,3 +235,137 @@ describe('the bill page', () => {
     )
   })
 })
+
+describe('organizer controls', () => {
+  function organizerApi(bill: Bill = makeBill()) {
+    saveAdminToken('tok', 'admin-secret')
+    return fakeApi(({ method, path }) => {
+      if (method === 'GET' && path === '/bills/tok') return { body: bill }
+      if (method === 'GET') return { body: emptySplit }
+      if (method === 'PATCH' && path === '/bills/tok') return { body: bill }
+      return { status: 204 }
+    })
+  }
+
+  const writes = (requests: ReturnType<typeof fakeApi>) =>
+    requests.filter((r) => r.method !== 'GET')
+
+  it('records who paid the whole bill', async () => {
+    const requests = organizerApi()
+    renderApp('/b/tok')
+
+    fireEvent.change(await screen.findByLabelText('Paid by'), { target: { value: ANA } })
+
+    await waitFor(() => {
+      expect(writes(requests)).toHaveLength(1)
+    })
+    const [patch] = writes(requests)
+    expect(patch?.headers.Authorization).toBe('Bearer admin-secret')
+    expect(patch?.body).toEqual({
+      version: 1,
+      payments: [{ participant_id: ANA, paid_cents: 3000 }],
+    })
+  })
+
+  it('locks claims', async () => {
+    const requests = organizerApi()
+    renderApp('/b/tok')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Lock claims' }))
+
+    await waitFor(() => {
+      expect(writes(requests)[0]?.body).toEqual({ version: 1, status: 'locked' })
+    })
+  })
+
+  it('edits the receipt, keeping item ids and sending the starting version', async () => {
+    const requests = organizerApi()
+    renderApp('/b/tok')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit receipt' }))
+    fill('Title', 'Saturday lunch')
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => {
+      expect(writes(requests)).toHaveLength(1)
+    })
+    expect(writes(requests)[0]?.body).toEqual({
+      version: 1,
+      title: 'Saturday lunch',
+      currency: 'USD',
+      items: [{ id: PIZZA, name: 'Pizza', price_cents: 3000 }],
+      subtotal_cents: 3000,
+      tax_cents: 0,
+      tip_cents: 0,
+      total_cents: 3000,
+    })
+    expect(await screen.findByRole('button', { name: 'Edit receipt' })).toBeInTheDocument()
+  })
+
+  it('shows a version conflict and keeps the form open', async () => {
+    saveAdminToken('tok', 'admin-secret')
+    fakeApi(({ method, path }) => {
+      if (method === 'PATCH') return problem(409, 'The bill changed since you loaded it.')
+      return path === '/bills/tok' ? { body: makeBill() } : { body: emptySplit }
+    })
+    renderApp('/b/tok')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit receipt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText(/The bill changed since you loaded it/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+  })
+
+  it('releases and removes people', async () => {
+    vi.stubGlobal('confirm', () => true)
+    const requests = organizerApi()
+    renderApp('/b/tok')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Release Ben' }))
+    await waitFor(() => {
+      expect(writes(requests)).toHaveLength(1)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ana' }))
+    await waitFor(() => {
+      expect(writes(requests)).toHaveLength(2)
+    })
+
+    expect(writes(requests).map((r) => [r.method, r.path, r.body])).toEqual([
+      ['PATCH', `/bills/tok/participants/${BEN}`, { release: true }],
+      ['DELETE', `/bills/tok/participants/${ANA}`, undefined],
+    ])
+  })
+
+  it('deletes the bill after confirming and goes home', async () => {
+    const confirm = vi.fn(() => true)
+    vi.stubGlobal('confirm', confirm)
+    const requests = organizerApi()
+    renderApp('/b/tok')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete bill' }))
+
+    expect(await screen.findByRole('heading', { name: 'New bill' })).toBeInTheDocument()
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(writes(requests).map((r) => [r.method, r.path])).toEqual([['DELETE', '/bills/tok']])
+  })
+
+  it('does nothing when deleting is cancelled', async () => {
+    vi.stubGlobal('confirm', () => false)
+    const requests = organizerApi()
+    renderApp('/b/tok')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete bill' }))
+
+    expect(writes(requests)).toEqual([])
+  })
+
+  it('is hidden from friends', async () => {
+    fakeApi(({ path }) => (path === '/bills/tok' ? { body: makeBill() } : { body: emptySplit }))
+    renderApp('/b/tok')
+
+    expect(await screen.findByText('Friday dinner')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete bill' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Release Ben' })).not.toBeInTheDocument()
+  })
+})

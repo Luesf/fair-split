@@ -28,8 +28,11 @@ _SERVICE_ERROR_STATUS: dict[type[errors.ServiceError], HTTPStatus] = {
     errors.NameTaken: HTTPStatus.CONFLICT,
     errors.NameAlreadyPicked: HTTPStatus.CONFLICT,
     errors.IdempotencyKeyReused: HTTPStatus.CONFLICT,
+    errors.VersionConflict: HTTPStatus.CONFLICT,
     errors.AmountsDoNotAddUp: HTTPStatus.UNPROCESSABLE_CONTENT,
     errors.TooManyParticipants: HTTPStatus.UNPROCESSABLE_CONTENT,
+    errors.PaymentsDoNotAddUp: HTTPStatus.UNPROCESSABLE_CONTENT,
+    errors.InvalidEdit: HTTPStatus.UNPROCESSABLE_CONTENT,
 }
 
 

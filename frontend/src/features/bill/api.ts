@@ -61,3 +61,69 @@ export function useSetClaim(shareToken: string) {
     onSettled: refresh,
   })
 }
+
+export interface BillPatch {
+  version: number
+  title?: string
+  currency?: string
+  items?: { id?: string; name: string; price_cents: number }[]
+  subtotal_cents?: number
+  tax_cents?: number
+  tip_cents?: number
+  total_cents?: number
+  payments?: { participant_id: string; paid_cents: number }[]
+  status?: 'open' | 'locked'
+}
+
+/** Organizer edits. `version` must be the one the edit is based on (409 if stale). */
+export function useUpdateBill(shareToken: string, adminToken: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (patch: BillPatch) =>
+      apiRequest<Bill>(`/bills/${encodeURIComponent(shareToken)}`, {
+        method: 'PATCH',
+        body: patch,
+        token: adminToken,
+      }),
+    // On success or a version conflict alike, show the latest state.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.bill(shareToken) }),
+  })
+}
+
+export function useDeleteBill(shareToken: string, adminToken: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiRequest<undefined>(`/bills/${encodeURIComponent(shareToken)}`, {
+        method: 'DELETE',
+        token: adminToken,
+      }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: queryKeys.bill(shareToken) })
+    },
+  })
+}
+
+export function useReleaseParticipant(shareToken: string, adminToken: string | null) {
+  const refresh = useRefreshBill(shareToken)
+  return useMutation({
+    mutationFn: (participantId: string) =>
+      apiRequest<Participant>(
+        `/bills/${encodeURIComponent(shareToken)}/participants/${participantId}`,
+        { method: 'PATCH', body: { release: true }, token: adminToken },
+      ),
+    onSuccess: refresh,
+  })
+}
+
+export function useRemoveParticipant(shareToken: string, adminToken: string | null) {
+  const refresh = useRefreshBill(shareToken)
+  return useMutation({
+    mutationFn: (participantId: string) =>
+      apiRequest<undefined>(
+        `/bills/${encodeURIComponent(shareToken)}/participants/${participantId}`,
+        { method: 'DELETE', token: adminToken },
+      ),
+    onSuccess: refresh,
+  })
+}

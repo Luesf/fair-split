@@ -121,6 +121,12 @@ button.secondary {
   color: var(--accent);
 }
 
+button.danger {
+  background: white;
+  color: var(--error);
+  border-color: var(--error);
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

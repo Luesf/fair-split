@@ -41,6 +41,40 @@ class BillCreate(StrictInput):
     total_cents: Cents
 
 
+# JSON has no UUID or enum type, so these fields accept their string form even in strict mode.
+JsonUUID = Annotated[UUID, Field(strict=False)]
+JsonBillStatus = Annotated[BillStatus, Field(strict=False)]
+
+
+class ItemEdit(StrictInput):
+    # An existing item keeps its id (and its claims); an item without an id is new.
+    id: JsonUUID | None = None
+    name: ItemName
+    price_cents: Cents
+
+
+class PaymentIn(StrictInput):
+    participant_id: JsonUUID
+    paid_cents: Cents
+
+
+class BillUpdate(StrictInput):
+    """Organizer edits. Only the fields given change; `version` must be the current one."""
+
+    version: int = Field(ge=1, description="The version the edit is based on (409 if stale)")
+    title: Title | None = None
+    currency: CurrencyCode | None = None
+    # The full new list, in order. Items left out are deleted with their claims.
+    items: list[ItemEdit] | None = Field(default=None, min_length=1, max_length=MAX_ITEMS)
+    subtotal_cents: Cents | None = None
+    tax_cents: Cents | None = None
+    tip_cents: Cents | None = None
+    total_cents: Cents | None = None
+    # Who paid how much. Replaces all payments; people left out paid nothing.
+    payments: list[PaymentIn] | None = Field(default=None, max_length=50)
+    status: JsonBillStatus | None = None
+
+
 class ItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

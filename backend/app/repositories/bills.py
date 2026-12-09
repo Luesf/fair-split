@@ -1,3 +1,6 @@
+from uuid import UUID
+
+from sqlalchemy import delete as sql_delete
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -27,3 +30,8 @@ def get_by_share_token(
 
 def add(session: Session, bill: Bill) -> None:
     session.add(bill)
+
+
+def delete(session: Session, bill_id: UUID) -> None:
+    # A single DELETE; the database removes items, people and claims (ON DELETE CASCADE).
+    session.execute(sql_delete(Bill).where(Bill.id == bill_id))

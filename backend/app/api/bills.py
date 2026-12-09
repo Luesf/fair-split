@@ -2,11 +2,12 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Response, status
 
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, TokenDep
 from app.core.etag import etag_matches, not_modified, set_cache_headers, version_etag
-from app.schemas.bill import BillCreate, BillCreated, BillOut
+from app.schemas.bill import BillCreate, BillCreated, BillOut, BillUpdate
 from app.schemas.split import SplitOut
 from app.services import bills as bill_service
+from app.services import organizer as organizer_service
 from app.services import split as split_service
 
 router = APIRouter(prefix="/bills", tags=["bills"])
@@ -54,3 +55,17 @@ def get_split(
         return not_modified(etag)
     set_cache_headers(response, etag)
     return split
+
+
+@router.patch("/{share_token}")
+def update_bill(
+    share_token: str, data: BillUpdate, token: TokenDep, session: SessionDep, response: Response
+) -> BillOut:
+    bill = organizer_service.update_bill(session, share_token, token, data)
+    set_cache_headers(response, version_etag(bill.version))
+    return bill
+
+
+@router.delete("/{share_token}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_bill(share_token: str, token: TokenDep, session: SessionDep) -> None:
+    organizer_service.delete_bill(session, share_token, token)

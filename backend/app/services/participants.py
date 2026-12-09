@@ -71,7 +71,13 @@ def remove_participant(
 ) -> None:
     bill = load_bill(session, share_token, for_update=True)
     require_admin(bill, token)
-    participants_repo.delete(session, bill, _find(bill, participant_id))
+    participant = _find(bill, participant_id)
+    if participant.paid_cents > 0:
+        # Without this person's payment the rest no longer covers the total, so clear all
+        # payments and let the organizer record them again (ARCHITECTURE.md section 8).
+        for other in bill.participants:
+            other.paid_cents = 0
+    participants_repo.delete(session, bill, participant)
     mark_changed(bill)
     session.commit()
 

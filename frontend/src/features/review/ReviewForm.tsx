@@ -1,18 +1,27 @@
-import { useId, useRef, useState, type SubmitEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 
 import { ErrorMessage } from '@/components/ErrorMessage'
-import type { BillCreate, BillCreated } from '@/lib/api-types'
-import { formatCents } from '@/lib/money'
-import { saveAdminToken } from '@/lib/tokens'
+import { centsToInput, formatCents } from '@/lib/money'
 
-import { useCreateBill } from './api'
 import { checkReceipt } from './reconcile'
 
 // Currencies with two decimal places, since amounts are stored in cents.
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'MXN', 'AUD']
 
+/** What the form produces: a receipt whose numbers add up. Existing items keep their id. */
+export interface ReceiptDraft {
+  title: string
+  currency: string
+  items: { id?: string; name: string; price_cents: number }[]
+  subtotal_cents: number
+  tax_cents: number
+  tip_cents: number
+  total_cents: number
+}
+
 interface ItemRow {
   key: string
+  id?: string
   name: string
   price: string
 }
@@ -20,26 +29,45 @@ interface ItemRow {
 const newRow = (): ItemRow => ({ key: crypto.randomUUID(), name: '', price: '' })
 
 interface ReviewFormProps {
-  onCreated: (created: BillCreated) => void
+  heading: string
+  submitLabel: string
+  /** Starting values, e.g. the bill being edited or, in step 8, what the AI read. */
+  initial?: ReceiptDraft
+  pending: boolean
+  error: unknown
+  onSubmit: (draft: ReceiptDraft) => void
 }
 
 /**
- * Enter or correct a receipt. Nothing is saved until the numbers add up
- * (ARCHITECTURE.md section 7, rule 7). Step 8 pre-fills this form from a photo.
+ * Enter or correct a receipt. Nothing can be submitted until the numbers add up
+ * (ARCHITECTURE.md section 7, rule 7). Saving is up to the page that uses the form.
  */
-export function ReviewForm({ onCreated }: ReviewFormProps) {
+export function ReviewForm({
+  heading,
+  submitLabel,
+  initial,
+  pending,
+  error,
+  onSubmit,
+}: ReviewFormProps) {
   const formId = useId()
-  const [title, setTitle] = useState('')
-  const [currency, setCurrency] = useState('USD')
-  const [rows, setRows] = useState<ItemRow[]>(() => [newRow()])
-  const [subtotal, setSubtotal] = useState('')
-  const [tax, setTax] = useState('')
-  const [tipMode, setTipMode] = useState<'amount' | 'percent'>('percent')
-  const [tip, setTip] = useState('')
-  const [total, setTotal] = useState('')
-  const createBill = useCreateBill()
-  // The same body keeps the same key, so a retry after a lost response is safe.
-  const lastAttempt = useRef<{ body: string; key: string } | null>(null)
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [currency, setCurrency] = useState(initial?.currency ?? 'USD')
+  const [rows, setRows] = useState<ItemRow[]>(() =>
+    initial
+      ? initial.items.map((item) => ({
+          key: crypto.randomUUID(),
+          id: item.id,
+          name: item.name,
+          price: centsToInput(item.price_cents),
+        }))
+      : [newRow()],
+  )
+  const [subtotal, setSubtotal] = useState(initial ? centsToInput(initial.subtotal_cents) : '')
+  const [tax, setTax] = useState(initial ? centsToInput(initial.tax_cents) : '')
+  const [tipMode, setTipMode] = useState<'amount' | 'percent'>(initial ? 'amount' : 'percent')
+  const [tip, setTip] = useState(initial ? centsToInput(initial.tip_cents) : '')
+  const [total, setTotal] = useState(initial ? centsToInput(initial.total_cents) : '')
 
   const check = checkReceipt({
     itemPrices: rows.map((row) => row.price),
@@ -51,7 +79,7 @@ export function ReviewForm({ onCreated }: ReviewFormProps) {
   })
   const namesValid = rows.every((row) => row.name.trim() !== '')
   const addsUp = check !== null && check.subtotalDifference === 0 && check.totalDifference === 0
-  const canSave = title.trim() !== '' && namesValid && addsUp && !createBill.isPending
+  const canSave = title.trim() !== '' && namesValid && addsUp && !pending
   const money = (cents: number) => formatCents(cents, currency)
 
   function updateRow(key: string, change: Partial<ItemRow>) {
@@ -61,10 +89,11 @@ export function ReviewForm({ onCreated }: ReviewFormProps) {
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSave) return
-    const bill: BillCreate = {
+    onSubmit({
       title: title.trim(),
       currency,
       items: rows.map((row, i) => ({
+        ...(row.id ? { id: row.id } : {}),
         name: row.name.trim(),
         price_cents: check.itemCents[i] ?? 0,
       })),
@@ -72,25 +101,12 @@ export function ReviewForm({ onCreated }: ReviewFormProps) {
       tax_cents: check.tax,
       tip_cents: check.tip,
       total_cents: check.total,
-    }
-    const body = JSON.stringify(bill)
-    if (lastAttempt.current?.body !== body) {
-      lastAttempt.current = { body, key: crypto.randomUUID() }
-    }
-    createBill.mutate(
-      { bill, idempotencyKey: lastAttempt.current.key },
-      {
-        onSuccess: (created) => {
-          saveAdminToken(created.share_token, created.admin_token)
-          onCreated(created)
-        },
-      },
-    )
+    })
   }
 
   return (
     <form onSubmit={handleSubmit} className="card stack" aria-labelledby={`${formId}-heading`}>
-      <h2 id={`${formId}-heading`}>New bill</h2>
+      <h2 id={`${formId}-heading`}>{heading}</h2>
 
       <div className="row">
         <label className="grow">
@@ -252,10 +268,10 @@ export function ReviewForm({ onCreated }: ReviewFormProps) {
         )}
       </div>
 
-      {createBill.isError && <ErrorMessage error={createBill.error} />}
+      {error !== null && error !== undefined && <ErrorMessage error={error} />}
 
       <button type="submit" disabled={!canSave}>
-        {createBill.isPending ? 'Saving…' : 'Save and get the link'}
+        {pending ? 'Saving…' : submitLabel}
       </button>
     </form>
   )
