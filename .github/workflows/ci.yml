@@ -32,7 +32,7 @@ jobs:
       - name: Ruff format
         run: uv run ruff format --check .
       - name: mypy
-        run: uv run mypy app
+        run: uv run mypy app tests
       - name: pytest
         run: uv run pytest
 

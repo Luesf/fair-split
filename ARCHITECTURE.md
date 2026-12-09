@@ -74,7 +74,7 @@ fair-split/
 │   │   ├── api/              Routes: HTTP in and out only
 │   │   ├── schemas/          Pydantic request and response models
 │   │   ├── services/         Use cases: create bill, claim item, compute split, extract receipt
-│   │   ├── domain/           Pure logic: money, splitting, settlement (Luis writes this)
+│   │   ├── domain/           Pure logic: money, splitting, settlement
 │   │   ├── repositories/     Database queries
 │   │   ├── models/           SQLAlchemy tables
 │   │   ├── ai/               Claude receipt extractor and a fake for tests
@@ -242,14 +242,14 @@ These are recorded as ADRs 0001 to 0006 in `docs/decisions/`. Later decisions (s
 ## 17. Build order
 
 0. Repository setup: layout, tooling, pre-commit, CI, docker-compose, docs committed.
-1. Money and splitting in `domain/` (Luis).
-2. Settlement in `domain/` (Luis).
+1. Money and splitting in `domain/`.
+2. Settlement in `domain/`.
 3. Database, `POST /bills`, `GET /bills/{share_token}`.
 4. Participant list, name picking, claims (self and organizer), split endpoint.
 5. Frontend with manual bill entry: create, add people, share, pick a name, claim, split view.
 6. Polling with ETag.
 7. Organizer edits, payers, lock and delete.
-8. AI extraction and the review screen (Luis writes the reconciliation rules).
+8. AI extraction and the review screen, including the reconciliation rules.
 9. Hardening: expiry cleanup, logging, error UI.
 10. Deploy, Playwright in CI, README and demo video.
 

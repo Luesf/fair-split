@@ -10,7 +10,7 @@ Split a restaurant receipt fairly from a photo: AI reads the receipt, a person r
 - Frontend: Node 26 LTS, React 19.3.1, TypeScript 6.0.3 (strict; ADR 0007), Vite 8.4.2. Added later: React Router, TanStack Query (step 5)
 - Database: PostgreSQL 18.7 (Docker Compose locally, host port 5433)
 - AI: Anthropic Python SDK, used only in `backend/app/ai/` (step 8)
-- Quality: Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, ESLint 10.16.0 with typescript-eslint 8.75.0, Prettier 3.10.2, Vitest 5.1.2, pre-commit 4.7.0 with gitleaks 8.30.1, GitHub Actions. Added later: Hypothesis (step 1), Playwright (step 10)
+- Quality: Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, Hypothesis 6.170.35, ESLint 10.16.0 with typescript-eslint 8.75.0, Prettier 3.10.2, Vitest 5.1.2, pre-commit 4.7.0 with gitleaks 8.30.1, GitHub Actions. Added later: Playwright (step 10)
 
 Versions are pinned exactly in `backend/uv.lock` and `frontend/package-lock.json`; update this list if anything changes. Development is on Windows, so give PowerShell commands.
 
@@ -24,7 +24,7 @@ Versions are pinned exactly in `backend/uv.lock` and `frontend/package-lock.json
 | Run migrations (from step 3) | `cd backend; uv run alembic upgrade head` |
 | Run backend | `cd backend; uv run fastapi dev app/main.py` |
 | Backend tests | `cd backend; uv run pytest` |
-| Backend lint and types | `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy app` |
+| Backend lint and types | `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy app tests` |
 | Backend fix formatting | `cd backend; uv run ruff format .` |
 | Install frontend | `cd frontend; npm ci` |
 | Run frontend | `cd frontend; npm run dev` |
@@ -42,7 +42,7 @@ This project is for learning and for a portfolio. Luis must be able to explain e
 1. **Plan before code.** Start every feature in plan mode: approach, files to touch, trade-offs. Wait for approval.
 2. **Small steps.** One feature or layer at a time, in the build order in ARCHITECTURE.md section 17. Each step ends with something that runs, passing tests and a commit.
 3. **Explain the why** in a sentence Luis could repeat in an interview. The first time a standard applies, name it and explain it.
-4. **Luis writes the core logic:** `backend/app/domain/` (largest remainder, splitting, settlement) and the review-screen reconciliation rules. Review and give hints first; a full answer only when asked.
+4. **Core logic is written by Claude and owned by Luis:** `backend/app/domain/` (largest remainder, splitting, settlement) and the review-screen reconciliation rules. Luis decided this in December 2026. Keep this code especially readable and covered by property-based tests, so Luis can explain it.
 5. **Keep it simple.** No new libraries, layers or patterns the code does not need yet. Flag over-engineering, including your own.
 6. **Tests come with the feature,** in the same commit.
 7. **Be honest about uncertainty.** Say when something is a guess; check docs for library and API details.
@@ -82,6 +82,6 @@ Before presenting any change, check and report:
 - Never call the Claude API in tests or CI; use the fake extractor.
 - Never change the database schema without an Alembic migration.
 - Never skip, delete or weaken a test to make CI pass.
-- Never write code in `domain/` unless Luis asks you to.
+- Never put I/O, settings, logging or floats in `domain/`.
 - Never add a dependency without saying why and getting approval.
 - Never push to `main` directly.

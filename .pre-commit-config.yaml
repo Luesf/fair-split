@@ -39,7 +39,7 @@ repos:
         pass_filenames: false
       - id: mypy
         name: mypy (backend)
-        entry: uv run --directory backend mypy app
+        entry: uv run --directory backend mypy app tests
         language: system
         files: ^backend/
         pass_filenames: false
