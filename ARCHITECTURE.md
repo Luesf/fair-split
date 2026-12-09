@@ -142,13 +142,14 @@ items         id UUID PK, bill_id FK, name TEXT, price_cents BIGINT >= 0, positi
 participants  id UUID PK, bill_id FK, display_name TEXT (unique per bill, case-insensitive),
               token_hash TEXT NULL (set when someone picks the name), position INT, paid_cents BIGINT DEFAULT 0, created_at TIMESTAMPTZ
 claims        item_id FK, participant_id FK, PRIMARY KEY (item_id, participant_id)
-idempotency_keys   key TEXT PK, response_json JSONB, created_at TIMESTAMPTZ
+idempotency_keys   key TEXT PK, request_hash TEXT, response_json JSONB, created_at TIMESTAMPTZ
+                   (expires after 24 hours; ADR 0008)
 extraction_cache   image_sha256 TEXT PK, result_json JSONB, created_at TIMESTAMPTZ
 ```
 
 Child rows are deleted with their bill (`ON DELETE CASCADE`). The split is computed on each request and never stored, so it cannot go stale.
 
-**No accounts, three tokens** (each 128 random bits, stored hashed, sent as `Authorization: Bearer`, never logged):
+**No accounts, three tokens** (each 128 random bits, never logged). The participant and admin tokens are stored hashed and sent as `Authorization: Bearer`. The share token is part of the link and stored as is, because it only grants read access to data the database already holds:
 
 | Token | Held by | Allows |
 | --- | --- | --- |

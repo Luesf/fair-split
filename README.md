@@ -19,6 +19,7 @@ docker compose up -d db
 # Backend: http://127.0.0.1:8000/health and /docs
 cd backend
 uv sync
+uv run alembic upgrade head
 uv run fastapi dev app/main.py
 
 # Frontend: http://localhost:5173
@@ -31,7 +32,7 @@ npm run dev
 
 ```powershell
 pre-commit run --all-files                     # lint, format and type checks, secret scan
-cd backend; uv run pytest                       # backend tests
+cd backend; uv run pytest                       # backend tests (needs the database running)
 cd frontend; npm test                           # frontend tests
 ```
 
