@@ -10,5 +10,6 @@ One short record per significant decision: context, options, choice, consequence
 | [0004](0004-no-accounts-hashed-bearer-tokens.md) | No accounts: three hashed bearer tokens and an organizer-made list of people | Accepted |
 | [0005](0005-polling-with-etag.md) | Polling with ETag instead of WebSockets | Accepted |
 | [0006](0006-never-store-receipt-images.md) | Receipt images are never stored | Accepted |
+| [0007](0007-typescript-6-with-eslint.md) | TypeScript 6.0 with ESLint, not TypeScript 7 with oxlint | Accepted |
 
 To add one, copy the shape of an existing record and use the next number.
