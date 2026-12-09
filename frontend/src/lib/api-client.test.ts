@@ -23,6 +23,16 @@ describe('apiRequest', () => {
     })
   })
 
+  it('sends a Blob as-is with its own content type', async () => {
+    const requests = fakeApi(() => ({ body: {} }))
+    const photo = new Blob(['jpeg-bytes'], { type: 'image/jpeg' })
+
+    await apiRequest('/extractions', { method: 'POST', body: photo })
+
+    expect(requests[0]?.body).toBe(photo)
+    expect(requests[0]?.headers['Content-Type']).toBe('image/jpeg')
+  })
+
   it('returns undefined for 204 No Content', async () => {
     fakeApi(() => ({ status: 204 }))
     await expect(apiRequest('/things', { method: 'PUT' })).resolves.toBeUndefined()

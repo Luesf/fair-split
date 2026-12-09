@@ -33,6 +33,12 @@ _SERVICE_ERROR_STATUS: dict[type[errors.ServiceError], HTTPStatus] = {
     errors.TooManyParticipants: HTTPStatus.UNPROCESSABLE_CONTENT,
     errors.PaymentsDoNotAddUp: HTTPStatus.UNPROCESSABLE_CONTENT,
     errors.InvalidEdit: HTTPStatus.UNPROCESSABLE_CONTENT,
+    errors.UnreadableImage: HTTPStatus.BAD_REQUEST,
+    errors.ImageTooLarge: HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+    errors.UnsupportedImageType: HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+    errors.NotAReceipt: HTTPStatus.UNPROCESSABLE_CONTENT,
+    errors.TooManyExtractions: HTTPStatus.TOO_MANY_REQUESTS,
+    errors.ExtractionFailed: HTTPStatus.BAD_GATEWAY,
 }
 
 
@@ -65,6 +71,8 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
     if status == HTTPStatus.UNAUTHORIZED:
         # RFC 9110: a 401 says which authentication scheme to use.
         response.headers["WWW-Authenticate"] = "Bearer"
+    if isinstance(exc, errors.TooManyExtractions):
+        response.headers["Retry-After"] = str(exc.retry_after_seconds)
     return response
 
 

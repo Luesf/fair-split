@@ -5,6 +5,7 @@ description = "Fair Split API: split a restaurant receipt fairly."
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic==1.20.1",
+    "anthropic==2.18.0",
     "fastapi==0.166.0",
     "fastapi-cli==0.0.34",
     "psycopg[binary]==3.3.10",

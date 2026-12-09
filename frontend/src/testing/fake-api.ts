@@ -25,7 +25,12 @@ export function fakeApi(handle: (request: FakeRequest) => FakeResponse): FakeReq
       const request: FakeRequest = {
         method: init.method ?? 'GET',
         path: url.replace(/^.*\/api\/v1/, ''),
-        body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+        body:
+          typeof init.body === 'string'
+            ? JSON.parse(init.body)
+            : init.body instanceof Blob
+              ? init.body
+              : undefined,
         headers: (init.headers ?? {}) as Record<string, string>,
       }
       requests.push(request)

@@ -74,3 +74,30 @@ class PaymentsDoNotAddUp(ServiceError):
 
 class InvalidEdit(ServiceError):
     """An edit that refers to items or people that are not on the bill."""
+
+
+# Receipt extraction
+class UnsupportedImageType(ServiceError):
+    pass
+
+
+class ImageTooLarge(ServiceError):
+    pass
+
+
+class UnreadableImage(ServiceError):
+    pass
+
+
+class NotAReceipt(ServiceError):
+    pass
+
+
+class ExtractionFailed(ServiceError):
+    """Claude could not be reached or gave no usable answer; the organizer types it in."""
+
+
+class TooManyExtractions(ServiceError):
+    def __init__(self, detail: str, retry_after_seconds: int) -> None:
+        super().__init__(detail)
+        self.retry_after_seconds = retry_after_seconds

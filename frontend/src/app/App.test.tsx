@@ -1,11 +1,14 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Bill, BillCreated, Split } from '@/lib/api-types'
+import type { Bill, BillCreated, Extraction, Split } from '@/lib/api-types'
 import { POLL_INTERVAL_MS } from '@/lib/query-keys'
 import { loadAdminToken, saveAdminToken, saveParticipant } from '@/lib/tokens'
 import { fakeApi, problem } from '@/testing/fake-api'
 import { renderApp } from '@/testing/render'
+
+// jsdom cannot decode images, so uploads skip the resize step in these tests.
+vi.mock('@/lib/image', () => ({ resizeForUpload: (photo: Blob) => Promise.resolve(photo) }))
 
 const ANA = 'a0000000-0000-0000-0000-000000000001'
 const BEN = 'b0000000-0000-0000-0000-000000000002'
@@ -367,5 +370,65 @@ describe('organizer controls', () => {
     expect(await screen.findByText('Friday dinner')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete bill' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Release Ben' })).not.toBeInTheDocument()
+  })
+})
+
+describe('scanning a receipt', () => {
+  const extraction: Extraction = {
+    currency: 'EUR',
+    items: [
+      { name: 'Margherita pizza', price_cents: 1800 },
+      { name: 'Caesar salad', price_cents: 1200 },
+    ],
+    subtotal_cents: 3000,
+    tax_cents: 270,
+    tip_cents: null,
+    total_cents: 3270,
+  }
+
+  function choosePhoto() {
+    const photo = new File(['jpeg-bytes'], 'receipt.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getByLabelText('Receipt photo'), { target: { files: [photo] } })
+    return photo
+  }
+
+  it('fills the form with what was read, for the person to check', async () => {
+    const requests = fakeApi(() => ({ body: extraction }))
+    renderApp('/')
+
+    const photo = choosePhoto()
+
+    expect(await screen.findByRole('heading', { name: 'Check the receipt' })).toBeInTheDocument()
+    expect(requests[0]).toMatchObject({ method: 'POST', path: '/extractions', body: photo })
+    expect(screen.getByDisplayValue('Margherita pizza')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Caesar salad')).toBeInTheDocument()
+    expect(screen.getByLabelText('Currency')).toHaveValue('EUR')
+    expect(screen.getByLabelText('Subtotal')).toHaveValue('30.00')
+    expect(screen.getByLabelText('Tax')).toHaveValue('2.70')
+    expect(screen.getByLabelText('Total')).toHaveValue('32.70')
+    // The AI never saves anything: the person still has to give it a title and save.
+    expect(screen.getByRole('button', { name: 'Save and get the link' })).toBeDisabled()
+    fill('Title', 'Pizza night')
+    expect(screen.getByRole('button', { name: 'Save and get the link' })).toBeEnabled()
+  })
+
+  it('shows a mismatch the AI read, instead of hiding it', async () => {
+    fakeApi(() => ({ body: { ...extraction, total_cents: 3300 } }))
+    renderApp('/')
+
+    choosePhoto()
+
+    expect(await screen.findByText(/but the total is/)).toBeInTheDocument()
+  })
+
+  it('offers typing it in when reading fails', async () => {
+    fakeApi(() => problem(502, 'The receipt could not be read right now. Please type it in.'))
+    renderApp('/')
+
+    choosePhoto()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be read right now')
+    expect(screen.getByText(/type the receipt in below/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'New bill' })).toBeInTheDocument()
   })
 })

@@ -19,6 +19,23 @@ export interface ReceiptDraft {
   total_cents: number
 }
 
+/**
+ * Starting values: a bill being edited, or what the AI read from a photo. A null amount
+ * was not found on the receipt and starts empty.
+ */
+export interface ReceiptStart {
+  title?: string
+  currency?: string | null
+  items: { id?: string; name: string; price_cents: number }[]
+  subtotal_cents: number | null
+  tax_cents: number | null
+  tip_cents: number | null
+  total_cents: number | null
+}
+
+const amountInput = (cents: number | null | undefined) =>
+  cents === null || cents === undefined ? '' : centsToInput(cents)
+
 interface ItemRow {
   key: string
   id?: string
@@ -31,8 +48,7 @@ const newRow = (): ItemRow => ({ key: crypto.randomUUID(), name: '', price: '' }
 interface ReviewFormProps {
   heading: string
   submitLabel: string
-  /** Starting values, e.g. the bill being edited or, in step 8, what the AI read. */
-  initial?: ReceiptDraft
+  initial?: ReceiptStart
   pending: boolean
   error: unknown
   onSubmit: (draft: ReceiptDraft) => void
@@ -52,9 +68,11 @@ export function ReviewForm({
 }: ReviewFormProps) {
   const formId = useId()
   const [title, setTitle] = useState(initial?.title ?? '')
-  const [currency, setCurrency] = useState(initial?.currency ?? 'USD')
+  const [currency, setCurrency] = useState(() =>
+    initial?.currency && CURRENCIES.includes(initial.currency) ? initial.currency : 'USD',
+  )
   const [rows, setRows] = useState<ItemRow[]>(() =>
-    initial
+    initial && initial.items.length > 0
       ? initial.items.map((item) => ({
           key: crypto.randomUUID(),
           id: item.id,
@@ -63,11 +81,11 @@ export function ReviewForm({
         }))
       : [newRow()],
   )
-  const [subtotal, setSubtotal] = useState(initial ? centsToInput(initial.subtotal_cents) : '')
-  const [tax, setTax] = useState(initial ? centsToInput(initial.tax_cents) : '')
+  const [subtotal, setSubtotal] = useState(amountInput(initial?.subtotal_cents))
+  const [tax, setTax] = useState(amountInput(initial?.tax_cents))
   const [tipMode, setTipMode] = useState<'amount' | 'percent'>(initial ? 'amount' : 'percent')
-  const [tip, setTip] = useState(initial ? centsToInput(initial.tip_cents) : '')
-  const [total, setTotal] = useState(initial ? centsToInput(initial.total_cents) : '')
+  const [tip, setTip] = useState(amountInput(initial?.tip_cents))
+  const [total, setTotal] = useState(amountInput(initial?.total_cents))
 
   const check = checkReceipt({
     itemPrices: rows.map((row) => row.price),

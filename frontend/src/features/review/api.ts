@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { apiRequest } from '@/lib/api-client'
-import type { BillCreate, BillCreated } from '@/lib/api-types'
+import type { BillCreate, BillCreated, Extraction } from '@/lib/api-types'
+import { resizeForUpload } from '@/lib/image'
 import { saveAdminToken } from '@/lib/tokens'
 
 /**
@@ -26,5 +27,16 @@ export function useCreateBill() {
     onSuccess: (created) => {
       saveAdminToken(created.share_token, created.admin_token)
     },
+  })
+}
+
+/** Read a receipt photo. The photo is shrunk to a JPEG first; nothing is saved. */
+export function useExtractReceipt() {
+  return useMutation({
+    mutationFn: async (photo: Blob) =>
+      apiRequest<Extraction>('/extractions', {
+        method: 'POST',
+        body: await resizeForUpload(photo),
+      }),
   })
 }

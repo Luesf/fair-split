@@ -29,7 +29,11 @@ interface RequestOptions {
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  // A Blob (such as a photo) is sent as-is with its own type; anything else as JSON.
+  const isBlob = options.body instanceof Blob
+  if (options.body !== undefined) {
+    headers['Content-Type'] = isBlob ? (options.body as Blob).type : 'application/json'
+  }
   if (options.token) headers.Authorization = `Bearer ${options.token}`
 
   let response: Response
@@ -37,7 +41,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body:
+        options.body === undefined
+          ? undefined
+          : isBlob
+            ? (options.body as Blob)
+            : JSON.stringify(options.body),
     })
   } catch {
     throw new ApiError(0, 'Could not reach the server. Check your connection and try again.', null)

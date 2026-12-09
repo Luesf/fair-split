@@ -102,3 +102,13 @@ export interface Problem {
   request_id: string
   errors?: { location: string[]; message: string }[]
 }
+
+/** A receipt read from a photo. Nothing is saved; null means "not found on the receipt". */
+export interface Extraction {
+  currency: string | null
+  items: ItemIn[]
+  subtotal_cents: number | null
+  tax_cents: number | null
+  tip_cents: number | null
+  total_cents: number | null
+}
