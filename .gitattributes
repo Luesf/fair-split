@@ -1,0 +1,10 @@
+# Store text files with LF endings so Windows and CI (Linux) produce the same diffs.
+* text=auto eol=lf
+
+# PowerShell scripts keep CRLF for Windows tooling.
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary

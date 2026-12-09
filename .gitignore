@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Secrets (Twelve-Factor; CLAUDE.md "Never commit secrets or .env files")
+# Patterns without a leading slash match at any depth, so these also cover
+# backend/.env, frontend/.env.local, and so on.
+# The ANTHROPIC_API_KEY belongs in .env and nowhere else.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.env
+.envrc
+!.env.example
+
+# Keys, certificates and credential files
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+credentials.json
+secrets.json
+secrets.*.json
+*.secret
+*.secrets
+
+# Claude Code local settings (may hold personal permissions or env values)
+.claude/settings.local.json
+
+# ---------------------------------------------------------------------------
+# Receipt photos must never be committed (ARCHITECTURE.md section 14)
+# ---------------------------------------------------------------------------
+**/receipts/
+**/samples/
+*.heic
+*.HEIC
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Node
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+npm-debug.log*
+
+# ---------------------------------------------------------------------------
+# Logs, editors and OS
+# ---------------------------------------------------------------------------
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
