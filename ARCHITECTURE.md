@@ -132,6 +132,8 @@ Property-based tests (Hypothesis) check rules 3 to 5 on thousands of random bill
 
 Each person's balance is what they paid minus what they owe. Greedy method: repeatedly match the largest debtor with the largest creditor and transfer the smaller amount. This needs at most n - 1 transfers. The true minimum is a hard problem in general, so v1 uses the greedy method and says so honestly. With one payer, which is the common case, the result is optimal: everyone pays the payer.
 
+Recorded payments are either all zero or add up exactly to the bill total, so balances always sum to zero. Changing the total, or removing someone who paid, clears the payments and the organizer records them again.
+
 ## 9. Data model and access
 
 ```
