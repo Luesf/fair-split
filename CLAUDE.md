@@ -9,7 +9,7 @@ Split a restaurant receipt fairly from a photo: AI reads the receipt, a person r
 - Backend: Python 3.13, FastAPI 0.166.0, Pydantic 2.14.4, pydantic-settings 2.16.4, Uvicorn 0.56.0, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, uv 0.13.13
 - Frontend: Node 26 LTS, React 19.3.1, TypeScript 6.0.3 (strict; ADR 0007), Vite 8.4.2, React Router 8.5.3, TanStack Query 5.108.7
 - Database: PostgreSQL 18.7 (Docker Compose locally, host port 5433)
-- AI: Anthropic Python SDK, used only in `backend/app/ai/` (step 8)
+- AI: Anthropic Python SDK 2.18.0, used only in `backend/app/ai/` and the manual script in `backend/scripts/`
 - Quality: Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, Hypothesis 6.170.35, ESLint 10.16.0 with typescript-eslint 8.75.0, Prettier 3.10.2, Vitest 5.1.2, pre-commit 4.7.0 with gitleaks 8.30.1, GitHub Actions. Added later: Playwright (step 10)
 
 Versions are pinned exactly in `backend/uv.lock` and `frontend/package-lock.json`; update this list if anything changes. Development is on Windows, so give PowerShell commands.
@@ -24,7 +24,8 @@ Versions are pinned exactly in `backend/uv.lock` and `frontend/package-lock.json
 | Run migrations | `cd backend; uv run alembic upgrade head` |
 | Run backend | `cd backend; uv run fastapi dev app/main.py` |
 | Backend tests | `cd backend; uv run pytest` |
-| Backend lint and types | `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy app tests` |
+| Backend lint and types | `cd backend; uv run ruff check .; uv run ruff format --check .; uv run mypy app tests scripts` |
+| Read one real receipt with Claude (costs money) | `cd backend; uv run python -m scripts.extract_receipt <photo.jpg>` (needs `ANTHROPIC_API_KEY` in `.env`) |
 | Backend fix formatting | `cd backend; uv run ruff format .` |
 | Install frontend | `cd frontend; npm ci` |
 | Run frontend | `cd frontend; npm run dev` |

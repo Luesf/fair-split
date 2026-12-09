@@ -28,6 +28,14 @@ npm ci
 npm run dev
 ```
 
+## Reading receipts with Claude
+
+By default `AI_EXTRACTOR=fake`: scanning returns a sample receipt and never calls the Claude API, so the app, tests and CI cost nothing. To read real photos, put `AI_EXTRACTOR=claude` and your Claude Console API key in `.env` (`ANTHROPIC_API_KEY=...`) and restart the backend. Photos are read in memory and never stored. To try one photo without the app:
+
+```powershell
+cd backend; uv run python -m scripts.extract_receipt C:\path\to\receipt.jpg
+```
+
 ## Checks
 
 ```powershell

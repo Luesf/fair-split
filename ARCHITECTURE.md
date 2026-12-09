@@ -80,13 +80,14 @@ fair-split/
 │   │   ├── ai/               Claude receipt extractor and a fake for tests
 │   │   └── core/             Logging, request IDs, errors, tokens, rate limiting
 │   ├── migrations/           Alembic
+│   ├── scripts/              Manual tools, such as reading one real receipt with Claude
 │   ├── tests/                unit/ (domain, services), integration/ (API with Postgres), fixtures/
 │   ├── pyproject.toml        Dependencies and Ruff, mypy, pytest settings (uv.lock pins versions)
 │   └── Dockerfile            Added in step 10
 ├── frontend/
 │   ├── src/
 │   │   ├── app/              Routes and providers
-│   │   ├── features/         upload/, review/, bill/, settle/
+│   │   ├── features/         review/ (scan and check a receipt), bill/, settle/
 │   │   ├── components/       Shared UI pieces
 │   │   ├── lib/              API client, money formatting, image resizing
 │   │   └── testing/          Test setup and helpers
@@ -208,7 +209,7 @@ Only receipt extraction uses the Claude API. Everything else is plain code.
 - Model: start with Claude Haiku 5.5 at low effort. Move up to a larger model only if a manual check on about 10 sample receipts shows too many misses.
 - The browser resizes photos (long edge about 1500 px, JPEG) before upload to cut tokens.
 - Results are cached by SHA-256 of the image, so retries never pay twice.
-- Limits: 10 MB max, JPEG/PNG/WebP/HEIC only, per-IP rate limit and a daily cap.
+- Limits: 10 MB max, JPEG/PNG/WebP only (the browser converts HEIC and other photos to JPEG), per-IP rate limit and a daily cap (ADR 0009).
 - The output is untrusted: it is validated against the schema and the money rules, and a person reviews it.
 - Tests use a fake extractor. Only a manual script calls the real API.
 - If extraction fails, the organizer can type the receipt in. The app works without AI.

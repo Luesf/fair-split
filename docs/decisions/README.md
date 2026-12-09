@@ -12,5 +12,6 @@ One short record per significant decision: context, options, choice, consequence
 | [0006](0006-never-store-receipt-images.md) | Receipt images are never stored | Accepted |
 | [0007](0007-typescript-6-with-eslint.md) | TypeScript 6.0 with ESLint, not TypeScript 7 with oxlint | Accepted |
 | [0008](0008-idempotency-responses-expire.md) | Stored idempotent responses expire after 24 hours | Accepted |
+| [0009](0009-image-upload-and-rate-limits.md) | Receipt photos as a raw request body, with in-memory rate limits | Accepted |
 
 To add one, copy the shape of an existing record and use the next number.
