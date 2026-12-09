@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "Fair Split API: split a restaurant receipt fairly."
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "alembic==1.20.1",
     "fastapi==0.166.0",
     "fastapi-cli==0.0.34",
+    "psycopg[binary]==3.3.10",
+    "pydantic-settings==2.16.4",
+    "sqlalchemy==2.1.10",
     "uvicorn[standard]==0.56.0",
 ]
 
@@ -41,6 +45,8 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 # pytest uses plain assert statements.
 "tests/**" = ["S101"]
+# ARCHITECTURE.md section 11 names service errors without an Error suffix (BillLocked, NameTaken).
+"app/services/errors.py" = ["N818"]
 
 [tool.mypy]
 strict = true
