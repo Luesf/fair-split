@@ -19,9 +19,17 @@ PROBLEM_CONTENT_TYPE = "application/problem+json"
 # One place that decides the status code for each named service error.
 _SERVICE_ERROR_STATUS: dict[type[errors.ServiceError], HTTPStatus] = {
     errors.BillNotFound: HTTPStatus.NOT_FOUND,
+    errors.ItemNotFound: HTTPStatus.NOT_FOUND,
+    errors.ParticipantNotFound: HTTPStatus.NOT_FOUND,
     errors.BillExpired: HTTPStatus.GONE,
-    errors.AmountsDoNotAddUp: HTTPStatus.UNPROCESSABLE_CONTENT,
+    errors.NotAuthenticated: HTTPStatus.UNAUTHORIZED,
+    errors.NotAllowed: HTTPStatus.FORBIDDEN,
+    errors.BillLocked: HTTPStatus.CONFLICT,
+    errors.NameTaken: HTTPStatus.CONFLICT,
+    errors.NameAlreadyPicked: HTTPStatus.CONFLICT,
     errors.IdempotencyKeyReused: HTTPStatus.CONFLICT,
+    errors.AmountsDoNotAddUp: HTTPStatus.UNPROCESSABLE_CONTENT,
+    errors.TooManyParticipants: HTTPStatus.UNPROCESSABLE_CONTENT,
 }
 
 
@@ -50,7 +58,11 @@ async def _service_error(_: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, errors.ServiceError):
         raise exc
     status = _SERVICE_ERROR_STATUS.get(type(exc), HTTPStatus.BAD_REQUEST)
-    return problem_response(status, exc.detail, _type_slug(exc))
+    response = problem_response(status, exc.detail, _type_slug(exc))
+    if status == HTTPStatus.UNAUTHORIZED:
+        # RFC 9110: a 401 says which authentication scheme to use.
+        response.headers["WWW-Authenticate"] = "Bearer"
+    return response
 
 
 async def _validation_error(_: Request, exc: Exception) -> JSONResponse:

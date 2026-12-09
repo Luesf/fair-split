@@ -4,7 +4,9 @@ from fastapi import APIRouter, Header, Response, status
 
 from app.api.deps import SessionDep
 from app.schemas.bill import BillCreate, BillCreated, BillOut
+from app.schemas.split import SplitOut
 from app.services import bills as bill_service
+from app.services import split as split_service
 
 router = APIRouter(prefix="/bills", tags=["bills"])
 
@@ -23,3 +25,8 @@ def create_bill(
 @router.get("/{share_token}")
 def get_bill(share_token: str, session: SessionDep) -> BillOut:
     return bill_service.get_bill(session, share_token)
+
+
+@router.get("/{share_token}/split")
+def get_split(share_token: str, session: SessionDep) -> SplitOut:
+    return split_service.get_split(session, share_token)

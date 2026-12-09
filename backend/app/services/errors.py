@@ -12,6 +12,7 @@ class ServiceError(Exception):
         self.detail = detail
 
 
+# Not found and gone
 class BillNotFound(ServiceError):
     pass
 
@@ -20,9 +21,44 @@ class BillExpired(ServiceError):
     pass
 
 
-class AmountsDoNotAddUp(ServiceError):
+class ItemNotFound(ServiceError):
+    pass
+
+
+class ParticipantNotFound(ServiceError):
+    pass
+
+
+# Authorization (ARCHITECTURE.md section 9)
+class NotAuthenticated(ServiceError):
+    """No token, or a token that belongs to nobody on this bill."""
+
+
+class NotAllowed(ServiceError):
+    """A valid token that does not permit this action."""
+
+
+# Conflicts
+class BillLocked(ServiceError):
+    pass
+
+
+class NameTaken(ServiceError):
+    pass
+
+
+class NameAlreadyPicked(ServiceError):
     pass
 
 
 class IdempotencyKeyReused(ServiceError):
+    pass
+
+
+# Rules about the content
+class AmountsDoNotAddUp(ServiceError):
+    pass
+
+
+class TooManyParticipants(ServiceError):
     pass

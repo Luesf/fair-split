@@ -1,10 +1,13 @@
 """Request and response bodies for bills. Amounts are integer cents (ARCHITECTURE.md section 7)."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.domain.bill import BillStatus
+from app.schemas.participant import ClaimOut, ParticipantOut
 
 # Input limits (ARCHITECTURE.md section 14).
 MAX_ITEMS = 200
@@ -56,11 +59,13 @@ class BillOut(BaseModel):
     tax_cents: int
     tip_cents: int
     total_cents: int
-    status: Literal["open", "locked"]
+    status: BillStatus
     version: int
     created_at: datetime
     expires_at: datetime
     items: list[ItemOut]
+    participants: list[ParticipantOut]
+    claims: list[ClaimOut]
 
 
 class BillCreated(BaseModel):
