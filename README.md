@@ -22,7 +22,7 @@ uv sync
 uv run alembic upgrade head
 uv run fastapi dev app/main.py
 
-# Frontend: http://localhost:5173
+# Frontend: http://localhost:5173 (in a second terminal; it forwards /api to the backend)
 cd frontend
 npm ci
 npm run dev

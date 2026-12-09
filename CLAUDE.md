@@ -7,7 +7,7 @@ Split a restaurant receipt fairly from a photo: AI reads the receipt, a person r
 ## Stack
 
 - Backend: Python 3.13, FastAPI 0.166.0, Pydantic 2.14.4, pydantic-settings 2.16.4, Uvicorn 0.56.0, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, uv 0.13.13
-- Frontend: Node 26 LTS, React 19.3.1, TypeScript 6.0.3 (strict; ADR 0007), Vite 8.4.2. Added later: React Router, TanStack Query (step 5)
+- Frontend: Node 26 LTS, React 19.3.1, TypeScript 6.0.3 (strict; ADR 0007), Vite 8.4.2, React Router 8.5.3, TanStack Query 5.108.7
 - Database: PostgreSQL 18.7 (Docker Compose locally, host port 5433)
 - AI: Anthropic Python SDK, used only in `backend/app/ai/` (step 8)
 - Quality: Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, Hypothesis 6.170.35, ESLint 10.16.0 with typescript-eslint 8.75.0, Prettier 3.10.2, Vitest 5.1.2, pre-commit 4.7.0 with gitleaks 8.30.1, GitHub Actions. Added later: Playwright (step 10)

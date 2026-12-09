@@ -1,0 +1,262 @@
+import { useId, useRef, useState, type SubmitEvent } from 'react'
+
+import { ErrorMessage } from '@/components/ErrorMessage'
+import type { BillCreate, BillCreated } from '@/lib/api-types'
+import { formatCents } from '@/lib/money'
+import { saveAdminToken } from '@/lib/tokens'
+
+import { useCreateBill } from './api'
+import { checkReceipt } from './reconcile'
+
+// Currencies with two decimal places, since amounts are stored in cents.
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'MXN', 'AUD']
+
+interface ItemRow {
+  key: string
+  name: string
+  price: string
+}
+
+const newRow = (): ItemRow => ({ key: crypto.randomUUID(), name: '', price: '' })
+
+interface ReviewFormProps {
+  onCreated: (created: BillCreated) => void
+}
+
+/**
+ * Enter or correct a receipt. Nothing is saved until the numbers add up
+ * (ARCHITECTURE.md section 7, rule 7). Step 8 pre-fills this form from a photo.
+ */
+export function ReviewForm({ onCreated }: ReviewFormProps) {
+  const formId = useId()
+  const [title, setTitle] = useState('')
+  const [currency, setCurrency] = useState('USD')
+  const [rows, setRows] = useState<ItemRow[]>(() => [newRow()])
+  const [subtotal, setSubtotal] = useState('')
+  const [tax, setTax] = useState('')
+  const [tipMode, setTipMode] = useState<'amount' | 'percent'>('percent')
+  const [tip, setTip] = useState('')
+  const [total, setTotal] = useState('')
+  const createBill = useCreateBill()
+  // The same body keeps the same key, so a retry after a lost response is safe.
+  const lastAttempt = useRef<{ body: string; key: string } | null>(null)
+
+  const check = checkReceipt({
+    itemPrices: rows.map((row) => row.price),
+    subtotal,
+    tax,
+    tipMode,
+    tip,
+    total,
+  })
+  const namesValid = rows.every((row) => row.name.trim() !== '')
+  const addsUp = check !== null && check.subtotalDifference === 0 && check.totalDifference === 0
+  const canSave = title.trim() !== '' && namesValid && addsUp && !createBill.isPending
+  const money = (cents: number) => formatCents(cents, currency)
+
+  function updateRow(key: string, change: Partial<ItemRow>) {
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!canSave) return
+    const bill: BillCreate = {
+      title: title.trim(),
+      currency,
+      items: rows.map((row, i) => ({
+        name: row.name.trim(),
+        price_cents: check.itemCents[i] ?? 0,
+      })),
+      subtotal_cents: check.subtotal,
+      tax_cents: check.tax,
+      tip_cents: check.tip,
+      total_cents: check.total,
+    }
+    const body = JSON.stringify(bill)
+    if (lastAttempt.current?.body !== body) {
+      lastAttempt.current = { body, key: crypto.randomUUID() }
+    }
+    createBill.mutate(
+      { bill, idempotencyKey: lastAttempt.current.key },
+      {
+        onSuccess: (created) => {
+          saveAdminToken(created.share_token, created.admin_token)
+          onCreated(created)
+        },
+      },
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="card stack" aria-labelledby={`${formId}-heading`}>
+      <h2 id={`${formId}-heading`}>New bill</h2>
+
+      <div className="row">
+        <label className="grow">
+          Title
+          <input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value)
+            }}
+            maxLength={80}
+            placeholder="Friday dinner"
+          />
+        </label>
+        <label>
+          Currency
+          <select
+            value={currency}
+            onChange={(e) => {
+              setCurrency(e.target.value)
+            }}
+          >
+            {CURRENCIES.map((code) => (
+              <option key={code}>{code}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <fieldset className="stack">
+        <legend>Items</legend>
+        {rows.map((row, index) => (
+          <div className="row" key={row.key}>
+            <input
+              className="grow"
+              aria-label={`Item ${String(index + 1)} name`}
+              value={row.name}
+              onChange={(e) => {
+                updateRow(row.key, { name: e.target.value })
+              }}
+              maxLength={100}
+              placeholder="Item"
+            />
+            <input
+              className="amount"
+              aria-label={`Item ${String(index + 1)} price`}
+              inputMode="decimal"
+              value={row.price}
+              onChange={(e) => {
+                updateRow(row.key, { price: e.target.value })
+              }}
+              placeholder="0.00"
+            />
+            <button
+              type="button"
+              className="secondary"
+              aria-label={`Remove item ${String(index + 1)}`}
+              disabled={rows.length === 1}
+              onClick={() => {
+                setRows((current) => current.filter((r) => r.key !== row.key))
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="secondary"
+          disabled={rows.length >= 200}
+          onClick={() => {
+            setRows((current) => [...current, newRow()])
+          }}
+        >
+          Add item
+        </button>
+      </fieldset>
+
+      <div className="row wrap">
+        <label>
+          Subtotal
+          <input
+            className="amount"
+            inputMode="decimal"
+            value={subtotal}
+            onChange={(e) => {
+              setSubtotal(e.target.value)
+            }}
+            placeholder={check ? money(check.itemsSum) : ''}
+          />
+        </label>
+        <label>
+          Tax
+          <input
+            className="amount"
+            inputMode="decimal"
+            value={tax}
+            onChange={(e) => {
+              setTax(e.target.value)
+            }}
+            placeholder="0.00"
+          />
+        </label>
+        <label>
+          Tip
+          <span className="row">
+            <input
+              className="amount"
+              inputMode="decimal"
+              value={tip}
+              onChange={(e) => {
+                setTip(e.target.value)
+              }}
+              placeholder="0"
+            />
+            <select
+              aria-label="Tip as"
+              value={tipMode}
+              onChange={(e) => {
+                setTipMode(e.target.value === 'amount' ? 'amount' : 'percent')
+              }}
+            >
+              <option value="percent">%</option>
+              <option value="amount">{currency}</option>
+            </select>
+          </span>
+        </label>
+        <label>
+          Total
+          <input
+            className="amount"
+            inputMode="decimal"
+            value={total}
+            onChange={(e) => {
+              setTotal(e.target.value)
+            }}
+            placeholder={check ? money(check.subtotal + check.tax + check.tip) : ''}
+          />
+        </label>
+      </div>
+
+      <div aria-live="polite" className="stack">
+        {check === null && <p className="warning">Enter amounts like 12 or 12.50.</p>}
+        {check !== null && check.subtotalDifference !== 0 && (
+          <p className="warning">
+            The items add up to {money(check.itemsSum)}, but the subtotal is {money(check.subtotal)}{' '}
+            ({money(Math.abs(check.subtotalDifference))}{' '}
+            {check.subtotalDifference > 0 ? 'missing from the items' : 'too much in the items'}).
+          </p>
+        )}
+        {check !== null && check.totalDifference !== 0 && (
+          <p className="warning">
+            Subtotal + tax + tip is {money(check.subtotal + check.tax + check.tip)}, but the total
+            is {money(check.total)} (a difference of {money(Math.abs(check.totalDifference))}
+            ).
+          </p>
+        )}
+        {check !== null && addsUp && check.tip > 0 && tipMode === 'percent' && (
+          <p className="muted">Tip: {money(check.tip)}</p>
+        )}
+      </div>
+
+      {createBill.isError && <ErrorMessage error={createBill.error} />}
+
+      <button type="submit" disabled={!canSave}>
+        {createBill.isPending ? 'Saving…' : 'Save and get the link'}
+      </button>
+    </form>
+  )
+}
